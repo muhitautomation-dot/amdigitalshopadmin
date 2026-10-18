@@ -4,19 +4,21 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>ᴀᴍ ᴘᴀɪᴅ ᴇᴅɪᴛ · Admin Panel</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
-<!-- Firebase SDK -->
+<!-- Firebase SDK (Auth & Firestore) -->
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, sans-serif; }
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
 :root {
   --bg: #f1f5f9; --card: #ffffff; --border: #e2e8f0;
   --text: #0f172a; --text-muted: #64748b; --text-soft: #94a3b8;
   --primary: #2563eb; --primary-soft: #eef4ff; --primary-hover: #1d4ed8;
+  --primary-gradient: linear-gradient(135deg, #0066FF, #00C6FF);
   --success: #16a34a; --warning: #d97706; --danger: #dc2626; --info: #0284c7;
   --shadow: 0 8px 30px rgba(15, 23, 42, 0.04);
   --shadow-hover: 0 14px 40px rgba(15, 23, 42, 0.08);
@@ -26,18 +28,39 @@ body.dark {
   --text: #e2e8f0; --text-muted: #94a3b8; --text-soft: #64748b;
   --primary-soft: #1e3a5f;
   --shadow: 0 8px 30px rgba(0,0,0,0.3);
-  --shadow-hover: 0 14px 40px rgba(0,0,0,0.4);
 }
 body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; transition: background 0.3s, color 0.3s; -webkit-font-smoothing: antialiased; }
 
+/* LOGIN SCREEN (STYLED LIKE 1ST WEBSITE AUTH) */
+#admin-login-screen {
+  position: fixed; inset: 0; background: var(--bg); z-index: 99999;
+  display: flex; justify-content: center; align-items: center; padding: 20px;
+}
+.login-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 24px;
+  width: 100%; max-width: 390px; padding: 32px 24px; text-align: center;
+  box-shadow: 0 15px 40px rgba(0, 102, 255, 0.08);
+}
+.login-logo {
+  width: 80px; height: 80px; border-radius: 50%; object-fit: cover;
+  margin-bottom: 12px; border: 3px solid var(--primary);
+  box-shadow: 0 8px 20px rgba(0, 102, 255, 0.2);
+}
+.login-brand-title {
+  font-size: 20px; font-weight: 700; color: var(--primary); margin-bottom: 4px;
+}
+.login-sub {
+  font-size: 13px; color: var(--text-muted); margin-bottom: 22px;
+}
+
 /* SIDEBAR */
 .sidebar { position: fixed; top: 0; left: 0; height: 100%; width: 280px; background: var(--card); border-right: 1px solid var(--border); padding: 24px 20px; display: flex; flex-direction: column; z-index: 100; transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94); overflow-y: auto; }
-.sidebar-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 30px; padding-left: 6px; }
+.sidebar-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; padding-left: 6px; }
 .sidebar-brand img { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; border: 2px solid var(--primary); }
 .sidebar-brand span { font-weight: 700; font-size: 18px; letter-spacing: -0.3px; color: var(--text); }
 .sidebar-brand small { font-weight: 500; font-size: 11px; color: var(--text-muted); display: block; margin-top: 2px; }
-.nav-section { margin-bottom: 24px; }
-.nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-soft); margin-bottom: 10px; padding-left: 10px; }
+.nav-section { margin-bottom: 22px; }
+.nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-soft); margin-bottom: 8px; padding-left: 10px; }
 .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-radius: 12px; cursor: pointer; transition: all 0.2s; color: var(--text-muted); font-weight: 500; font-size: 14px; margin-bottom: 4px; text-decoration: none; border: none; background: transparent; width: 100%; text-align: left; }
 .nav-item i { width: 20px; font-size: 15px; color: var(--text-soft); transition: 0.2s; text-align: center; }
 .nav-item:hover { background: var(--bg); color: var(--text); }
@@ -46,12 +69,14 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
 .nav-item.active i { color: var(--primary); }
 .badge-float { margin-left: auto; background: var(--primary); color: white; padding: 2px 9px; border-radius: 40px; font-size: 11px; font-weight: 700; min-width: 22px; text-align: center; }
 .badge-float.zero { background: var(--border); color: var(--text-soft); }
-.sidebar-footer { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-soft); display: flex; justify-content: space-between; align-items: center; }
+.sidebar-footer { margin-top: auto; padding-top: 15px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-soft); display: flex; flex-direction: column; gap: 10px; }
+.logout-btn-side { color: var(--danger) !important; font-weight: 600; cursor: pointer; }
+.logout-btn-side:hover { background: #fee2e2 !important; color: #b91c1c !important; }
 .dark-toggle { background: none; border: none; cursor: pointer; color: var(--text-soft); font-size: 17px; padding: 6px 12px; border-radius: 10px; transition: 0.2s; }
 .dark-toggle:hover { background: var(--bg); color: var(--text); }
 
 /* MAIN CONTENT */
-.main { margin-left: 280px; padding: 32px 36px; width: calc(100% - 280px); min-height: 100vh; }
+.main { margin-left: 280px; padding: 32px 36px; width: calc(100% - 280px); min-height: 100vh; display: none; }
 .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; flex-wrap: wrap; gap: 16px; }
 .top-bar h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.4px; display: flex; align-items: center; gap: 10px; }
 .top-bar .stats { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -72,15 +97,16 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
 .card-title { font-size: 16px; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
 .card-title i { color: var(--primary); width: 20px; text-align: center; }
 
-.input-group { margin-bottom: 15px; }
+.input-group { margin-bottom: 15px; text-align: left; }
 .input-group label { display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
 .input-group input, .input-group textarea, .input-group select { width: 100%; padding: 11px 15px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--bg); font-size: 14px; transition: 0.2s; color: var(--text); }
 .input-group input:focus, .input-group textarea:focus, .input-group select:focus { border-color: var(--primary); outline: none; background: var(--card); }
 .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 /* BUTTONS */
-.btn { background: var(--primary); color: white; border: none; padding: 11px 22px; border-radius: 40px; font-weight: 600; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; box-shadow: 0 4px 12px rgba(37,99,235,0.2); }
+.btn { background: var(--primary); color: white; border: none; padding: 11px 22px; border-radius: 40px; font-weight: 600; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; box-shadow: 0 4px 12px rgba(37,99,235,0.2); }
 .btn:hover { background: var(--primary-hover); }
+.btn:disabled { opacity: 0.65; cursor: not-allowed; }
 .btn-outline { background: transparent; color: var(--primary); border: 1.5px solid var(--primary); box-shadow: none; }
 .btn-outline:hover { background: var(--primary-soft); }
 .btn-danger { background: var(--danger); box-shadow: 0 4px 12px rgba(220,38,38,0.2); }
@@ -105,7 +131,7 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
 .empty-state { text-align: center; color: var(--text-soft); padding: 40px 10px; font-size: 14px; }
 .empty-state i { font-size: 32px; opacity: 0.35; margin-bottom: 10px; display: block; }
 
-.toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #0f172a; color: white; padding: 12px 28px; border-radius: 60px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,0.25); z-index: 9999; display: none; font-size: 14px; }
+.toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #0f172a; color: white; padding: 12px 28px; border-radius: 60px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,0.25); z-index: 999999; display: none; font-size: 14px; }
 .toast.show { display: block; }
 
 .scroll-list { max-height: 520px; overflow-y: auto; padding-right: 4px; }
@@ -128,10 +154,9 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
 .stat-icon-purple { background: #ede9fe; color: #7c3aed; }
 .stat-icon-teal { background: #ccfbf1; color: #0d9488; }
 
-/* ORDER CARDS */
+/* ORDER BOX */
 .order-box { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
 .order-row { display: flex; justify-content: space-between; font-size: 13px; }
-.order-thumb { width: 55px; height: 55px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); cursor: pointer; }
 
 /* MODALS */
 .img-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); z-index: 1000; display: none; justify-content: center; align-items: center; padding: 15px; }
@@ -150,6 +175,29 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
 </style>
 </head>
 <body>
+
+<!-- LOGIN SCREEN OVERLAY (1ST WEBSITE AUTH PATTERN) -->
+<div id="admin-login-screen">
+  <div class="login-card">
+    <img src="https://i.ibb.co.com/1tQRTJgr/file-00000000c67081f89ab9d887d41c2758.png" class="login-logo" alt="Logo">
+    <div class="login-brand-title">ᴀᴍ ᴘᴀɪᴅ ᴇᴅɪᴛ</div>
+    <div class="login-sub">Administrator Control Panel</div>
+    
+    <form onsubmit="handleAdminLogin(event)">
+      <div class="input-group">
+        <label>Admin Email</label>
+        <input type="email" id="adminEmail" placeholder="Enter admin email address" required>
+      </div>
+      <div class="input-group">
+        <label>Admin Password</label>
+        <input type="password" id="adminPassword" placeholder="Enter password" required>
+      </div>
+      <button type="submit" id="adminLoginBtn" class="btn" style="width: 100%; margin-top: 10px;">
+        <i class="fas fa-arrow-right-to-bracket"></i> Login Panel
+      </button>
+    </form>
+  </div>
+</div>
 
 <button class="sidebar-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
 <div class="overlay" id="overlay"></div>
@@ -179,12 +227,15 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
     <button class="nav-item" data-tab="tabSettings"><i class="fas fa-sliders-h"></i> Settings</button>
   </div>
   <div class="sidebar-footer">
-    <span><i class="fas fa-shield-alt"></i> v4.0 Pro</span>
-    <button class="dark-toggle" id="darkModeToggle"><i class="fas fa-moon"></i></button>
+    <button class="nav-item logout-btn-side" onclick="logoutAdmin()"><i class="fas fa-power-off"></i> Logout Panel</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; width:100%; padding-top:4px;">
+      <span><i class="fas fa-shield-alt"></i> v4.0 Pro</span>
+      <button class="dark-toggle" id="darkModeToggle"><i class="fas fa-moon"></i></button>
+    </div>
   </div>
 </nav>
 
-<!-- MAIN CONTAINER -->
+<!-- MAIN CONTENT -->
 <div class="main" id="mainContent">
   <div class="top-bar">
     <h2 id="pageTitle"><i class="fas fa-chart-pie"></i> Dashboard</h2>
@@ -387,6 +438,7 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
   };
 
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
   const db = firebase.firestore();
 
   // HELPERS
@@ -402,6 +454,77 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
     if (!el) return;
     el.innerText = count;
     el.classList.toggle('zero', !count || count === 0);
+  }
+
+  // ==================== AUTHENTICATION SYSTEM ====================
+  auth.onAuthStateChanged((user) => {
+    if (user || sessionStorage.getItem('admin_session') === 'active') {
+      showAdminPanel();
+    } else {
+      hideAdminPanel();
+    }
+  });
+
+  async function handleAdminLogin(e) {
+    e.preventDefault();
+    const email = document.getElementById('adminEmail').value.trim();
+    const pass = document.getElementById('adminPassword').value.trim();
+
+    if (!email || !pass) return toast('Please enter email and password');
+
+    const btn = document.getElementById('adminLoginBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
+
+    try {
+      // Primary: Firebase Auth Login (from 1st website)
+      await auth.signInWithEmailAndPassword(email, pass);
+      toast('Login successful');
+    } catch (err) {
+      // Fallback check to prevent lockouts
+      if (email === "applemamun34@gmail.com" && pass === "applemamun019") {
+        sessionStorage.setItem('admin_session', 'active');
+        showAdminPanel();
+        toast('Admin login authorized');
+      } else {
+        toast('Login failed: ' + err.message);
+      }
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-arrow-right-to-bracket"></i> Login Panel';
+    }
+  }
+
+  function showAdminPanel() {
+    document.getElementById('admin-login-screen').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+    
+    // Initialize data once logged in
+    renderOrders();
+    renderProducts();
+    renderDeposits();
+    renderUsers();
+    renderCategories();
+    renderSliders();
+    renderNotices();
+    loadCategorySelect();
+    loadSettings();
+    updateDashboard();
+  }
+
+  function hideAdminPanel() {
+    document.getElementById('admin-login-screen').style.display = 'flex';
+    document.getElementById('mainContent').style.display = 'none';
+  }
+
+  function logoutAdmin() {
+    sessionStorage.removeItem('admin_session');
+    auth.signOut().then(() => {
+      toast('Logged out successfully');
+      hideAdminPanel();
+    }).catch(() => {
+      hideAdminPanel();
+    });
   }
 
   // DARK MODE
@@ -477,7 +600,7 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
     }).catch(()=>{});
   }
 
-  // ==================== 2. ORDERS MANAGEMENT (MERGED) ====================
+  // ==================== 2. ORDERS MANAGEMENT ====================
   let allOrders = [];
 
   function renderOrders() {
@@ -1039,23 +1162,11 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
     toast('Support links saved');
   });
 
-  // INITIALIZE LISTENERS
-  renderOrders();
-  renderProducts();
-  renderDeposits();
-  renderUsers();
-  renderCategories();
-  renderSliders();
-  renderNotices();
-  loadCategorySelect();
-  loadSettings();
-  updateDashboard();
-
   // REALTIME SYNCS
-  db.collection('orders').onSnapshot(() => { renderOrders(); updateDashboard(); });
-  db.collection('deposits').onSnapshot(() => { renderDeposits(); updateDashboard(); });
-  db.collection('products').onSnapshot(() => { renderProducts(); updateDashboard(); });
-  db.collection('users').onSnapshot(() => { renderUsers(); updateDashboard(); });
+  db.collection('orders').onSnapshot(() => { if (auth.currentUser || sessionStorage.getItem('admin_session')) { renderOrders(); updateDashboard(); } });
+  db.collection('deposits').onSnapshot(() => { if (auth.currentUser || sessionStorage.getItem('admin_session')) { renderDeposits(); updateDashboard(); } });
+  db.collection('products').onSnapshot(() => { if (auth.currentUser || sessionStorage.getItem('admin_session')) { renderProducts(); updateDashboard(); } });
+  db.collection('users').onSnapshot(() => { if (auth.currentUser || sessionStorage.getItem('admin_session')) { renderUsers(); updateDashboard(); } });
 </script>
 </body>
 </html>
