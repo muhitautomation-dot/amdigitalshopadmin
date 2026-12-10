@@ -295,6 +295,7 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
           <div class="input-group"><label>Image URL</label><input type="url" id="pImage" placeholder="https://..." oninput="previewProductImage()"></div>
           <div id="productImagePreview"></div>
           <div class="input-group"><label>Download URL / Drive Link</label><input type="url" id="pDownload" placeholder="https://drive.google.com/..."></div>
+		  <div class="input-group"><label>Demo Video Link (YouTube / Drive / URL)</label><input type="url" id="pDemoVideo" placeholder="https://youtube.com/..."></div>
           <div class="input-group"><label>Display Order (Priority)</label><input type="number" id="pOrder" placeholder="10" value="10"></div>
           <div class="flex">
             <button type="submit" class="btn"><i class="fas fa-save"></i> Save Product</button>
@@ -829,6 +830,7 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
       category: document.getElementById('pCategory').value || 'General',
       image: document.getElementById('pImage').value.trim(),
       downloadUrl: document.getElementById('pDownload').value.trim(),
+      demoVideoUrl: document.getElementById('pDemoVideo').value.trim(),
       order: parseInt(document.getElementById('pOrder').value) || 10,
     };
     const ref = id ? db.collection('products').doc(id) : db.collection('products').doc();
@@ -853,6 +855,7 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; display: fl
       document.getElementById('pCategory').value = d.category || '';
       document.getElementById('pImage').value = d.image || '';
       document.getElementById('pDownload').value = d.downloadUrl || '';
+	  document.getElementById('pDemoVideo').value = d.demoVideoUrl || '';
       document.getElementById('pOrder').value = d.order || 10;
       document.getElementById('productFormTitle').innerText = 'Edit Product';
       previewProductImage();
